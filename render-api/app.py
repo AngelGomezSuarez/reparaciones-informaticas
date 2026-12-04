@@ -4,7 +4,7 @@ app = Flask(__name__)
 
 @app.route("/")
 def inicio():
-    return jsonify(servicio="Reparaciones informaticas", estado="Disponible")
+    return jsonify(servicio="Reparaciones informaticas", estado="En funcionamiento")
 
 @app.route("/reparaciones")
 def reparaciones():
