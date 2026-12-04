@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Reparaciones informáticas</title>
     <style>
         body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 15px; }
@@ -10,28 +11,61 @@
 </head>
 <body>
     <h1>Gestión de reparaciones informáticas</h1>
-    <p>Gestión de reparaciones de ordenadores.</p>
-    <label for="cliente">Cliente:</label>
-    <input id="cliente" type="text">
-    <label for="averia">Avería:</label>
-    <input id="averia" type="text">
-    <button onclick="registrar()">Registrar reparación</button>
+    <p>Demostración: utiliza únicamente datos ficticios.</p>
+    <form id="formulario">
+        <label for="cliente">Cliente:</label>
+        <input id="cliente" type="text" maxlength="80" required>
+        <label for="averia">Avería:</label>
+        <input id="averia" type="text" maxlength="200" required>
+        <button id="registrar" type="submit">Registrar reparación</button>
+    </form>
+    <p id="estado" role="status"></p>
     <h2>Reparaciones</h2>
     <ul id="lista"></ul>
     <script>
-        function registrar() {
-            const cliente = document.getElementById('cliente');
-            const averia = document.getElementById('averia');
-            if (!cliente.value.trim() || !averia.value.trim()) {
-                alert('Completa los dos campos.');
-                return;
+        const api = "https://api-reparaciones.angelgo300030.workers.dev/";
+        const formulario = document.getElementById("formulario");
+        const estado = document.getElementById("estado");
+        const boton = document.getElementById("registrar");
+
+        async function consultar() {
+            const respuesta = await fetch(api, { cache: "no-store" });
+            if (!respuesta.ok) throw new Error("No se pudieron consultar los datos");
+            const datos = await respuesta.json();
+            const lista = document.getElementById("lista");
+            lista.replaceChildren();
+            for (const reparacion of datos.reparaciones) {
+                const elemento = document.createElement("li");
+                elemento.textContent = reparacion.cliente + " - " + reparacion.averia;
+                lista.appendChild(elemento);
             }
-            const elemento = document.createElement('li');
-            elemento.textContent = cliente.value + ' - ' + averia.value;
-            document.getElementById('lista').appendChild(elemento);
-            cliente.value = '';
-            averia.value = '';
         }
+
+        formulario.addEventListener("submit", async function(evento) {
+            evento.preventDefault();
+            boton.disabled = true;
+            try {
+                const respuesta = await fetch(api, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        cliente: document.getElementById("cliente").value,
+                        averia: document.getElementById("averia").value
+                    })
+                });
+                const datos = await respuesta.json();
+                if (!respuesta.ok) throw new Error(datos.error || "Error al registrar");
+                formulario.reset();
+                estado.textContent = "Reparación guardada.";
+                await consultar();
+            } catch (error) {
+                estado.textContent = error.message;
+            } finally {
+                boton.disabled = false;
+            }
+        });
+
+        consultar().catch(error => estado.textContent = error.message);
     </script>
 </body>
 </html>
